@@ -1,6 +1,6 @@
 # Quantization of PageRank
 
-This repository contains code that takes in a directed graph and performs both the classical and quantum PageRank algorithms by simulating a random walk on the nodes. This implementation is based directly on the theoretical framework presented in *Google in a Quantum Network* by G.D. Paparo and M.A. Martin-Delgado (https://arxiv.org/abs/1112.2079).
+This repository contains code that takes in a directed graph and performs both the classical and quantum PageRank algorithms by simulating a random walk on the nodes and outputs two node rankings. This implementation is based directly on the theoretical framework presented in *Google in a Quantum Network* by G.D. Paparo and M.A. Martin-Delgado (https://arxiv.org/abs/1112.2079).
 
 ---
 
@@ -25,7 +25,7 @@ $$
 
 where $E$ is the **column-stochastic matrix derived from the adjacency matrix**, and the second term is the random jump matrix where every entry is $1/N$.
 
-As the number of steps increases, the Markov chain converges to a unique stationary distribution $T$ satisfying:
+As the number of steps increases, the Markov chain converges to a unique stationary distribution $T$, which represents the final ranking, satisfying:
 
 $$
 T = G T
