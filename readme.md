@@ -4,20 +4,20 @@ This repository contains code that takes in a directed graph and performs both t
 
 ---
 
-# Google Matrix
+# Google Matrix and Classical PageRank
 
 The goal of PageRank is to rank network nodes based on the structure of incoming and outgoing links between them.
 
 We start with a directed graph with $N$ nodes where each node represents a website. Following the paper's convention, a directed edge $(u,v)$ implies that website $v$ contains an outgoing link pointing to website $u$.
 
-From a random walk perspective, classical PageRank operates as follows:
+From a random walk perspective, classical PageRank operates as follows: A surfer starts at a random node and
 
-- With probability $\alpha$ (the damping factor), a surfer follows an outgoing link uniformly.
-- With probability $1 - \alpha$, the surfer jumps to a completely random node.
+- With probability $\alpha$ (the damping factor), follows an outgoing link uniformly.
+- With probability $1 - \alpha$, jumps to a completely random node.
 
-One important caveat is the presence of **dangling nodes** (pages with no outgoing links). To prevent the walk from becoming trapped, these nodes are connected to all nodes (including themselves) before normalization.
+One important caveat is the presence of **dangling nodes** (pages with no outgoing links). To prevent the walk from becoming trapped, these nodes are connected to all nodes (including themselves) before the walk begins.
 
-### Google Matrix
+The transition matrix that describes this Markov Chain is called the Google Matrix:
 
 $$
 G = \alpha E + (1 - \alpha)\frac{1}{N}\mathbf{1}
@@ -35,7 +35,7 @@ $$
 
 # Szegedy's Quantization of Markov Chains
 
-## Bipartite Hilbert Space
+## Hilbert Space
 
 We define a Hilbert space over directed edges:
 
@@ -68,7 +68,7 @@ $$
 \Pi = \sum_{j=0}^{N-1} |\phi_j\rangle \langle \phi_j|
 $$
 
-The unitary walk operator is:
+The quantum walk is driven by the unitary operator:
 
 $$
 U = \mathrm{SWAP} \cdot (2\Pi - I)
@@ -76,21 +76,11 @@ $$
 
 ---
 
-## Even-Step Evolution
+## The Unitary Walk and Time-Averaging
 
-To preserve directionality, we evolve in **even steps**:
+After $m$ steps of the  walk, tracing out the second register gives a probability distribution over the network's nodes. However, to preserve the directed nature of the graph and avoid scrambling inbound and outbound connections across the split, we must take $m$ to be even. In practice, this means applying the walk operator in pairs ($U^2$) so the state physically returns to the departure register.
 
-$$
-U^2
-$$
-
-This ensures the system returns to the departure register.
-
----
-
-## Quantum PageRank
-
-The quantum walk does not converge to a stationary state. Instead, we compute the time-averaged distribution:
+The quantum walk will not naturally converge to a stationary state like a classical Markov chain. To resolve this and obtain a definitive ranking, we must calculate the time-average of these even-step probability distributions. This gives the Instantaneous Quantum PageRank, $T_q$, evaluated over $m$ discrete steps:
 
 $$
 T_q = \frac{1}{m} \sum_{t=1}^{m} P(2t)
