@@ -1,40 +1,121 @@
-
-
 # Quantization of PageRank
 
-This repository contains code that takes in a directed graph and performs both the classical and quantum PageRank algorithms by simulating a random walk on the nodes. This implementation is based directly on the theoretical framework presented in "Google in a Quantum Network" by G.D. Paparo and M.A. Martin-Delgado (https://arxiv.org/pdf/1112.2079)).
+This repository contains code that takes in a directed graph and performs both the classical and quantum PageRank algorithms by simulating a random walk on the nodes. This implementation is based directly on the theoretical framework presented in *Google in a Quantum Network* by G.D. Paparo and M.A. Martin-Delgado (https://arxiv.org/abs/1112.2079).
+
+---
 
 # Google Matrix
 
-The goal of PageRank is to rank network nodes based on the structure of incoming and outgoing links between them. We start with a directed graph with $N$ nodes where each node represents a website. Following the paper's convention, a directed edge $(u,v)$ implies that website $v$ contains an outgoing link pointing to website $u$.
+The goal of PageRank is to rank network nodes based on the structure of incoming and outgoing links between them.
 
-From a random walk perspective, classical PageRank operates as follows: starting at a random node, a "surfer" jumps to an adjacent node with probability $\alpha$ (the damping factor). The probability is distributed uniformly among the connected nodes. With probability $1-\alpha$, the surfer jumps to a completely random page anywhere in the network.
+We start with a directed graph with $N$ nodes where each node represents a website. Following the paper's convention, a directed edge $(u,v)$ implies that website $v$ contains an outgoing link pointing to website $u$.
 
-One important caveat is the presence of "dangling nodes" (pages with no outgoing links). To prevent the walk from becoming trapped, these nodes are artificially connected to every single node in the network, including themselves, before the walk begins. 
+From a random walk perspective, classical PageRank operates as follows:
 
-The transition matrix that describes this Markov chain is the Google Matrix:
-$$G = \alpha E + (1 - \alpha) \frac{1}{N} \mathbf{1}$$
+- With probability $\alpha$ (the damping factor), a surfer follows an outgoing link uniformly.
+- With probability $1 - \alpha$, the surfer jumps to a completely random node.
 
-where $E$ is the column-stochastic adjacency matrix and the second term is the random jump patrix matrix where every entry is $1/N$. As the number of steps increase, the markov chain converges to a unique stationary distribution. This final  distribution, $T$, represents the ranking of the websites and satisfies the following  identity:
-$$T=GT$$
+One important caveat is the presence of **dangling nodes** (pages with no outgoing links). To prevent the walk from becoming trapped, these nodes are connected to all nodes (including themselves) before normalization.
+
+### Google Matrix
+
+$$
+G = \alpha E + (1 - \alpha)\frac{1}{N}\mathbf{1}
+$$
+
+where $E$ is the **column-stochastic matrix derived from the adjacency matrix**, and the second term is the random jump matrix where every entry is $1/N$.
+
+As the number of steps increases, the Markov chain converges to a unique stationary distribution $T$ satisfying:
+
+$$
+T = G T
+$$
+
+---
 
 # Szegedy's Quantization of Markov Chains
 
-### The Bipartite Hilbert Space
-We formulate the discrete-time quantum walk by defining a Hilbert space spanned by the graph's $N \times N$ possible directed edges. This creates a joint state space represented by the tensor product: $\mathcal{H} = \text{span}\{|i\rangle_1 |j\rangle_2\} = \mathbb{C}^N \otimes \mathbb{C}^N$.Physically, $|i\rangle_1$ acts as the "departure" register and $|j\rangle_2$ acts as the "arrival" register.
+## Bipartite Hilbert Space
 
-### The State Preparation ($|\phi_j\rangle$)
-Before the walk can begin, we must encode the classical transition probabilities from the Google Matrix into the quantum state. For every node $j$ in the network, we define a corresponding quantum state $|\phi_j\rangle$ in the joint Hilbert space:
-$$|\phi_j\rangle = |j\rangle \otimes \sum_{i=0}^{N-1} \sqrt{G_{ij}} |i\rangle$$
+We define a Hilbert space over directed edges:
 
-This state $|\phi_j\rangle$ is a superposition representing all possible next steps a surfer could take when currently standing on node $j$. The amplitude of each target node $|i\rangle$ is exactly the square root of its classical probability $G_{ij}$. 
+$$
+\mathcal{H} = \mathrm{span}\{ |i\rangle_1 |j\rangle_2 \} = \mathbb{C}^N \otimes \mathbb{C}^N
+$$
 
-### The Unitary Walk and Time-Averaging
-The quantum walk is driven by the unitary operator $U = \text{SWAP} \cdot (2\Pi - I)$ where $\Pi = \sum_{j=0}^{N-1} |\phi_j\rangle \langle\phi_j|$. 
-After $m$ steps of the  walk, tracing out the second register gives a probability distribution over the network's nodes. However, to preserve the directed nature of the graph and avoid scrambling inbound and outbound connections across the split, we must take $m$ to be even. In practice, this means applying the walk operator in pairs ($U^2$) so the state physically returns to the departure register.
+- $|i\rangle_1$: departure register  
+- $|j\rangle_2$: arrival register  
 
-The quantum walk will not naturally converge to a stationary state like a classical Markov chain. To resolve this and obtain a definitive ranking, we must calculate the time-average of these even-step probability distributions. This gives the Instantaneous Quantum PageRank, $T_q$, evaluated over $m$ discrete steps:
+---
 
+## State Preparation ($|\phi_j\rangle$)
+
+For each node $j$, define:
+
+$$
+|\phi_j\rangle = |j\rangle \otimes \sum_{i=0}^{N-1} \sqrt{G_{ij}} \, |i\rangle
+$$
+
+This encodes the classical transition probabilities into quantum amplitudes.
+
+---
+
+## Quantum Walk Operator
+
+Define the projector:
+
+$$
+\Pi = \sum_{j=0}^{N-1} |\phi_j\rangle \langle \phi_j|
+$$
+
+The unitary walk operator is:
+
+$$
+U = \mathrm{SWAP} \cdot (2\Pi - I)
+$$
+
+---
+
+## Even-Step Evolution
+
+To preserve directionality, we evolve in **even steps**:
+
+$$
+U^2
+$$
+
+This ensures the system returns to the departure register.
+
+---
+
+## Quantum PageRank
+
+The quantum walk does not converge to a stationary state. Instead, we compute the time-averaged distribution:
+
+$$
+T_q = \frac{1}{m} \sum_{t=1}^{m} P(2t)
+$$
+
+where $P(2t)$ is the probability distribution obtained after measuring the first register at step $2t$.
+
+---
+
+# Testing
+
+## 1. Define the Adjacency Matrix
+
+We use the convention:
+
+$$
+A_{ij} = 1 \quad \text{means} \quad j \to i
+$$
+
+```python
+# Example: Node 0 -> Node 1, Node 1 is a dead end
+A_custom = np.array([
+    [0, 0],
+    [1, 0]
+])
 $$T_q = \frac{1}{m} \sum_{t=1}^{m} P(2t)$$
 
 *(Where $P(2t)$ is the probability distribution obtained after measuring the first register at step $2t$.)*
