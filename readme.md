@@ -150,7 +150,7 @@ print_results(G_custom, c_rank, q_rank, "CUSTOM GRAPH RESULTS")
 You can tweak the behavior of the walk by adjusting the following optional arguments in the functions:
 
 * **`alpha` (in `build_google_matrix`)**: The classical damping factor (default **0.85**). This dictates the probability of a surfer following a link versus jumping any node randomly.
-* **`steps` (in `build_quantum_pagerank`)**: The number of discrete $U^2$ quantum walk steps to simulate before time-averaging (default **20**). Increasing this provides a more mathematically rigorous approximation of the infinite time-averaged limit for the Instantaneous Quantum PageRank, but will proportionally increase the Qiskit simulation runtime.
+* **`steps` (in `build_quantum_pagerank`)**: The number of discrete $U^2$ quantum walk steps to simulate before time-averaging (default **20**). Increasing this provides a better approximation for the average Instantaneous Quantum PageRank, but will proportionally increase the Qiskit simulation runtime.
 * **`steps` (in `get_classical_pagerank`)**: The number of power iterations used to find the classical stationary distribution (default **1000**).
 
 
